@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyzeURL} from './engine.js';
+test('ordinary example URL has no detected indicators',()=>assert.equal(analyzeURL('https://example.com/').score,0));
+test('HTTP and IP indicators are detected',()=>assert.equal(analyzeURL('http://192.0.2.1/').score,40));
+test('embedded credentials reveal actual host',()=>{const a=analyzeURL('https://example.com@other.example/');assert.equal(a.host,'other.example');assert.ok(a.checks.find(r=>r.name==='Embedded credentials').flagged);});
+test('internationalized hostname is detected',()=>assert.ok(analyzeURL('https://bücher.example/').checks.find(r=>r.name==='Punycode hostname').flagged));
+test('invalid and non-web URLs rejected',()=>{for(const x of ['','javascript:alert(1)','https://','example.com','file:///etc/passwd'])assert.throws(()=>analyzeURL(x));});
+test('shortener indicator detected',()=>assert.ok(analyzeURL('https://bit.ly/demo').checks.find(r=>r.name==='URL shortener').flagged));
+test('score bounded',()=>assert.ok(analyzeURL('http://a@xn--bcher-kva.a.b.c.d.example:8080/login').score<=100));
